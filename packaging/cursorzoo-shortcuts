@@ -54,6 +54,11 @@ gnome() {
   # keep the user's own custom shortcuts, drop ours, then add ours back
   list=$(gsettings get $schema custom-keybindings | grep -o "'[^']*'" | tr -d "'" | grep -v "/cursorzoo-" || true)
   if [ -z "$REMOVE" ]; then
+    # GNOME runs only the first entry bound to a key: unlist others on our keys
+    ours=$(echo "$SHORTCUTS" | cut -d'|' -f4)
+    list=$(for p in $list; do
+      echo "$ours" | grep -qxF "$(gsettings get "$schema.custom-keybinding:$p" binding | tr -d "'")" || echo "$p"
+    done)
     echo "$SHORTCUTS" | while IFS='|' read -r id label key gkey cmd; do
       s="$schema.custom-keybinding:$base/cursorzoo-$id/"
       gsettings set "$s" name "$label"; gsettings set "$s" command "$cmd"; gsettings set "$s" binding "$gkey"

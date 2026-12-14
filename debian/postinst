@@ -1,5 +1,9 @@
 #!/bin/sh
 set -e
-[ "$1" = configure ] && echo "Cursor Zoo: run cursorzoo-shortcuts once as yourself (not sudo) to set up or update the keyboard shortcuts."
+if [ "$1" = configure ]; then
+  echo "Cursor Zoo is installed. Next steps:"
+  echo "  1. Run 'cursorzoo-shortcuts' once as yourself (not with sudo) to set up the keyboard shortcuts."
+  echo "  2. On GNOME with Wayland, log out and back in once so the snake can see clicks."
+fi
 #DEBHELPER#
 exit 0
