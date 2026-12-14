@@ -22,11 +22,11 @@ Use
                          (or name one: cursorzoo owl)
   cursorzoo stop         remove all pets
   cursorzoo-shortcuts    once per user: Meta+Alt+C cat, Meta+Alt+D dog, Meta+Alt+B next bird,
-                         Meta+Alt+1 ... 9, 0 one bird each (kingfisher ... penguin),
+                         Meta+Alt+1 ... 7, 9, 0 one bird each (kingfisher ... penguin),
+                         Meta+Alt+W woodpecker,
                          Meta+Alt+R kangaroo, Meta+Alt+E elephant,
                          Meta+Alt+N snake, Meta+Alt+X remove all
-                         (KDE Plasma 5/6 and GNOME; --remove to undo; on GNOME, Super+Alt+8
-                         is also its zoom key)
+                         (KDE Plasma 5/6 and GNOME; --remove to undo)
 
 Works on X11, and on GNOME Wayland (GNOME 42+, Ubuntu 22.04+) through a small bundled GNOME Shell
 extension: the first time you start a pet there, log out and back in once.

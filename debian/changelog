@@ -1,3 +1,11 @@
+cursorzoo (1.0.0+1) noble; urgency=medium
+
+  * cursorzoo-shortcuts frees our keys from stale shortcuts on GNOME.
+  * Woodpecker moves to Meta+Alt+W (Super+Alt+8 is the GNOME magnifier).
+  * Install message lists the setup steps.
+
+ -- bhikhabhai <bhikhabhai3597@gmail.com>  Mon, 14 Dec 2026 16:19:03 +0530
+
 cursorzoo (1.0.0) noble; urgency=medium
 
   * First upload to the PPA.
