@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: cursorzoo
+
+Files: *
+Copyright: the Cursor Zoo authors
+License: public-domain
+
+License: public-domain
+ Cursor Zoo is public domain software. Every pet and cursor is drawn by the
+ generators in bitmaps/ (gen_*.py).

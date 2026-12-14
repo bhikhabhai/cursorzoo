@@ -1,0 +1,66 @@
+#!/bin/sh
+# cursorzoo cat|dog|bird|roo|elephant|snake|<bird name> [pet options]  - add a pet
+#   bird = the next of the 10 birds each time (kingfisher, sparrow, ... penguin, then
+#   kingfisher again); roo = kangaroo; there is only ever one snake
+# cursorzoo stop                                        - remove all pets
+set -e
+BIN=/usr/bin/cursorzoo-pet
+case "${1:-cat}" in
+  stop)
+    pkill -x cursorzoo-pet || exit 0
+    sleep 1
+    # anything still alive is stuck: force it, and give the normal cursor back
+    if pkill -KILL -x cursorzoo-pet; then xsetroot -cursor_name left_ptr 2>/dev/null || true; fi
+    exit 0 ;;
+  cat) kind=neko ;;
+  bird) kind=next-bird ;;
+  kingfisher|sparrow|parrot|crow|pigeon|owl|peacock|woodpecker|flamingo|penguin) kind=$1 ;;
+  roo|kangaroo) kind=kangaroo ;;
+  elephant|ele) kind=elephant ;;
+  dog|snake) kind=$1 ;;
+  *) echo "usage: cursorzoo cat|dog|bird|roo|elephant|snake|<bird name> [options] | stop" >&2; exit 1 ;;
+esac
+[ $# -gt 0 ] && shift
+# Wayland hides the pointer from X11 programs; on GNOME our shell extension
+# tells the pets where it is. Turn it on if it isn't answering yet.
+EXT=cursorzoo@cursorzoo.org
+v=$(gnome-shell --version 2>/dev/null | grep -o '[0-9]\+' | head -1)
+[ -n "$v" ] && [ "$v" -lt 45 ] && EXT=cursorzoo-legacy@cursorzoo.org
+if [ -n "$WAYLAND_DISPLAY" ] && [ -d "/usr/share/gnome-shell/extensions/$EXT" ] \
+   && command -v gdbus >/dev/null \
+   && ! gdbus call --session --dest org.cursorzoo.Pointer --object-path /org/cursorzoo/Pointer \
+        --method org.cursorzoo.Pointer.Get >/dev/null 2>&1; then
+  cur=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)
+  case "$cur" in
+    *"'$EXT'"*) ;;
+    ""|"@as []") gsettings set org.gnome.shell enabled-extensions "['$EXT']" ;;
+    *) gsettings set org.gnome.shell enabled-extensions "$(echo "$cur" | sed "s/]\$/, '$EXT']/")" ;;
+  esac
+  # GNOME only picks up a newly installed extension at login.
+  notify-send -i input-mouse "Cursor Zoo" \
+    "Log out and back in once so the pets can follow the mouse on Wayland." 2>/dev/null || true
+fi
+# First free spot around the pointer, so pets don't pile up: a grid 40 px apart
+# (pets keep 34 px between them), nearest spots first. y is shifted by 12 so the
+# pet at +0+12 sits on the pointer and can be clicked. After 180 pets the last
+# spot is shared.
+# Lock so pets started at the same moment don't pick the same spot.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/cursorzoo-$(id -u).lock"
+flock 9
+if [ "$kind" = next-bird ]; then
+  BIRDS="kingfisher sparrow parrot crow pigeon owl peacock woodpecker flamingo penguin"
+  state=${XDG_STATE_HOME:-$HOME/.local/state}/cursorzoo-bird
+  i=$(cat "$state" 2>/dev/null || true)
+  case "$i" in ""|*[!0-9]*) i=0 ;; esac
+  kind=$(echo $BIRDS | cut -d' ' -f$((i % 10 + 1)))
+  mkdir -p "${state%/*}" && echo $(((i + 1) % 10)) > "$state"
+fi
+running=" $(pgrep -a -x cursorzoo-pet | tr '\n' ' ') "
+case "$kind$running" in snake*" -snake "*) exit 0 ;; esac   # only one snake
+for pos in $(awk 'BEGIN { for (i = -7; i <= 7; i++) for (j = -4; j <= 7; j++)
+                            printf "%d %+d%+d\n", i*i + j*j, 40*i, 40*j + 12 }' | sort -n -s | cut -d' ' -f2); do
+  case "$running" in *"-position $pos "*) continue ;; esac
+  break
+done
+"$BIN" -"$kind" -position "$pos" "$@" 9>&- &
+sleep 0.2   # let it show up in pgrep before the next one looks

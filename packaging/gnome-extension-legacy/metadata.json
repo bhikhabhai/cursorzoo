@@ -1,0 +1,6 @@
+{
+  "uuid": "cursorzoo-legacy@cursorzoo.org",
+  "name": "Cursor Zoo pointer",
+  "description": "Lets the cursorzoo-pet desktop pets follow the mouse on Wayland.",
+  "shell-version": ["42", "43", "44"]
+}

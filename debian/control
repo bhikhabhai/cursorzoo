@@ -1,0 +1,20 @@
+Source: cursorzoo
+Section: x11
+Priority: optional
+Maintainer: bhikhabhai <bhikhabhai3597@gmail.com>
+Build-Depends: debhelper-compat (= 13), pkgconf, libx11-dev, libxext-dev, libxi-dev, libglib2.0-dev
+Standards-Version: 4.6.0
+Homepage: https://github.com/bhikhabhai/cursorzoo
+Rules-Requires-Root: no
+
+Package: cursorzoo
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, procps
+Recommends: x11-xserver-utils, libglib2.0-bin
+Description: cats, dogs, 10 birds, a kangaroo, an elephant and a snake chase your mouse
+ Animals that chase the mouse: several pets at once that never walk through each
+ other, click a pet to make it run away, drag and drop a pet to park it.
+ .
+ cursorzoo cat|dog|bird|roo|elephant|snake|stop starts and stops pets;
+ cursorzoo-shortcuts sets up
+ Meta+Alt+C / D / B / 1-0 / R / E / N / X for the current user (KDE, GNOME).

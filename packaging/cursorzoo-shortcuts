@@ -1,0 +1,78 @@
+#!/bin/sh
+# Set up the keyboard shortcuts for the current user (run as yourself, not root):
+#   the SHORTCUTS list below (cat, dog, next bird, each of the 10 birds, kangaroo,
+#   elephant, snake, remove all); it prints them when done. build-deb.sh makes the
+#   cursorzoo-<id>.desktop files from the same list.
+# cursorzoo-shortcuts --remove   takes them away again.
+set -e
+[ "$(id -u)" = 0 ] && { echo "Run this as your normal user, not with sudo." >&2; exit 1; }
+REMOVE=; [ "$1" = "--remove" ] && REMOVE=1
+# id  label  KDE key  GNOME key  command
+SHORTCUTS="cat|Cursor Zoo Cat|Meta+Alt+C|<Super><Alt>c|cursorzoo cat
+dog|Cursor Zoo Dog|Meta+Alt+D|<Super><Alt>d|cursorzoo dog
+bird|Cursor Zoo Bird (next of 10)|Meta+Alt+B|<Super><Alt>b|cursorzoo bird
+kingfisher|Cursor Zoo Kingfisher|Meta+Alt+1|<Super><Alt>1|cursorzoo kingfisher
+sparrow|Cursor Zoo Sparrow|Meta+Alt+2|<Super><Alt>2|cursorzoo sparrow
+parrot|Cursor Zoo Parrot|Meta+Alt+3|<Super><Alt>3|cursorzoo parrot
+crow|Cursor Zoo Crow|Meta+Alt+4|<Super><Alt>4|cursorzoo crow
+pigeon|Cursor Zoo Pigeon|Meta+Alt+5|<Super><Alt>5|cursorzoo pigeon
+owl|Cursor Zoo Owl|Meta+Alt+6|<Super><Alt>6|cursorzoo owl
+peacock|Cursor Zoo Peacock|Meta+Alt+7|<Super><Alt>7|cursorzoo peacock
+woodpecker|Cursor Zoo Woodpecker|Meta+Alt+8|<Super><Alt>8|cursorzoo woodpecker
+flamingo|Cursor Zoo Flamingo|Meta+Alt+9|<Super><Alt>9|cursorzoo flamingo
+penguin|Cursor Zoo Penguin|Meta+Alt+0|<Super><Alt>0|cursorzoo penguin
+roo|Cursor Zoo Kangaroo|Meta+Alt+R|<Super><Alt>r|cursorzoo roo
+elephant|Cursor Zoo Elephant|Meta+Alt+E|<Super><Alt>e|cursorzoo elephant
+snake|Cursor Zoo Snake|Meta+Alt+N|<Super><Alt>n|cursorzoo snake
+stop|Cursor Zoo Stop All|Meta+Alt+X|<Super><Alt>x|cursorzoo stop"
+
+
+kde() {
+  major=$(plasmashell --version 2>/dev/null | sed 's/[^0-9]*\([0-9]*\).*/\1/')
+  kw=$(command -v kwriteconfig6 || command -v kwriteconfig5) || { echo "kwriteconfig not found" >&2; exit 1; }
+  echo "$SHORTCUTS" | while IFS='|' read -r id label key gkey cmd; do
+    f=cursorzoo-$id.desktop
+    if [ "$major" -ge 6 ]; then
+      "$kw" --file kglobalshortcutsrc --group services --group "$f" --key _launch ${REMOVE:+--delete} "$key"
+    else
+      "$kw" --file kglobalshortcutsrc --group "$f" --key _k_friendly_name ${REMOVE:+--delete} "$label"
+      "$kw" --file kglobalshortcutsrc --group "$f" --key _launch ${REMOVE:+--delete} "$key,none,$label"
+    fi
+  done
+  # restart the shortcut service so it reads the new keys
+  if [ "$major" -ge 6 ]; then
+    systemctl --user restart plasma-kglobalaccel.service 2>/dev/null \
+      || { pkill -x kglobalacceld || true; setsid /usr/lib/*/libexec/kglobalacceld >/dev/null 2>&1 & }
+  else
+    pkill -x kglobalaccel5 || true; sleep 1; setsid kglobalaccel5 >/dev/null 2>&1 &
+  fi
+}
+
+gnome() {
+  base=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
+  schema=org.gnome.settings-daemon.plugins.media-keys
+  # keep the user's own custom shortcuts, drop ours, then add ours back
+  list=$(gsettings get $schema custom-keybindings | grep -o "'[^']*'" | tr -d "'" | grep -v "/cursorzoo-" || true)
+  if [ -z "$REMOVE" ]; then
+    echo "$SHORTCUTS" | while IFS='|' read -r id label key gkey cmd; do
+      s="$schema.custom-keybinding:$base/cursorzoo-$id/"
+      gsettings set "$s" name "$label"; gsettings set "$s" command "$cmd"; gsettings set "$s" binding "$gkey"
+    done
+    list="$list $(echo "$SHORTCUTS" | cut -d'|' -f1 | sed "s|.*|$base/cursorzoo-&/|")"
+  fi
+  items=$(for p in $list; do printf "'%s', " "$p"; done)
+  gsettings set $schema custom-keybindings "[${items%, }]"
+}
+
+case "$XDG_CURRENT_DESKTOP" in
+  *KDE*) kde ;;
+  *GNOME*|*Unity*|*Budgie*) gnome ;;
+  *) echo "Desktop '$XDG_CURRENT_DESKTOP' isn't set up automatically. Add these in its keyboard settings:"
+     echo "$SHORTCUTS" | while IFS='|' read -r id label key gkey cmd; do echo "  $key -> $cmd"; done
+     exit 0 ;;
+esac
+if [ -n "$REMOVE" ]; then echo "Cursor Zoo shortcuts removed."; exit 0; fi
+echo "Cursor Zoo shortcuts ready:"
+echo "$SHORTCUTS" | while IFS='|' read -r id label key gkey cmd; do
+  printf '  %-12s %s\n' "$key" "${label#Cursor Zoo }"
+done

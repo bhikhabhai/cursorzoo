@@ -1,0 +1,48 @@
+Cursor Zoo
+==========
+Animals that chase your mouse pointer around the screen:
+ - new pets: a blue and orange kingfisher (it chases a fish cursor) and a
+   kangaroo that hops, boxes and chases a boomerang, and an elephant that
+   trumpets and goes after a peanut, and a snake that rears up and goes after an
+   egg (only one snake at a time)
+ - snake game: while the snake is out, every left click lays an egg there; the
+   snake hurries to the eggs, eats them and gets longer and fatter with each one
+   (longer up to 40 eggs, fatter up to 8; it starts small again after cursorzoo stop)
+ - every animal moves at its real-life speed (relative to the cat):
+   kangaroo fastest, then cat, kingfisher, dog, and the elephant slowest
+ - several pets at once that never walk through each other
+ - click a pet: it runs away, then comes back
+ - drag a pet and drop it: it stays there and naps (click it to make it follow again)
+ - stopping never leaves a frozen pet on screen
+
+Use
+  cursorzoo cat          add a cat   (also: dog, bird, roo, elephant, snake)
+                         bird = a different one of 10 birds each time: kingfisher, sparrow,
+                         parrot, crow, pigeon, owl, peacock, woodpecker, flamingo, penguin
+                         (or name one: cursorzoo owl)
+  cursorzoo stop         remove all pets
+  cursorzoo-shortcuts    once per user: Meta+Alt+C cat, Meta+Alt+D dog, Meta+Alt+B next bird,
+                         Meta+Alt+1 ... 9, 0 one bird each (kingfisher ... penguin),
+                         Meta+Alt+R kangaroo, Meta+Alt+E elephant,
+                         Meta+Alt+N snake, Meta+Alt+X remove all
+                         (KDE Plasma 5/6 and GNOME; --remove to undo; on GNOME, Super+Alt+8
+                         is also its zoom key)
+
+Works on X11, and on GNOME Wayland (GNOME 42+, Ubuntu 22.04+) through a small bundled GNOME Shell
+extension: the first time you start a pet there, log out and back in once.
+Other Wayland desktops (e.g. KDE Plasma Wayland): pets only follow the mouse, and clicks only lay
+eggs, over X11 windows.
+Public domain, see debian/copyright.
+
+Developing
+  make                   build ./cursorzoo-pet (needs libx11-dev libxext-dev libxi-dev libglib2.0-dev)
+  dpkg-buildpackage -us -uc -b   build ../cursorzoo_<version>_<arch>.deb (needs debhelper)
+  test_*.py              tests, each in its own X server (Xvfb), e.g.
+                         docker run --rm -v $PWD:/w -w /w cursorzoo-test python3 test_snake.py
+
+  cursorzoo.c                the whole program; the animal table (Animals[]) is near the top
+  bitmaps/<animal>/      32 poses (32x32) and their masks per animal, plus its cursor, all drawn
+                         by gen_*.py (needs Pillow; the cat and dog share bitmaps/quadruped.py);
+                         the snake has no bitmaps (cursorzoo.c draws it)
+  packaging/             launcher (cursorzoo), shortcuts, GNOME Shell extensions, make install
+  debian/                Debian/Ubuntu packaging (version in debian/changelog)

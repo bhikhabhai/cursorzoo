@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] && echo "Cursor Zoo: run cursorzoo-shortcuts once as yourself (not sudo) to set up or update the keyboard shortcuts."
+#DEBHELPER#
+exit 0
